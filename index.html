@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Tracker — Sri Vaishnavi Devarashetty</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #222636;
+    --border: #2e3250;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #ffd93d;
+    --text: #e8eaf6;
+    --muted: #8b92b8;
+    --high: #00d4aa;
+    --med: #6c63ff;
+    --stretch: #ff9f43;
+    --high-bg: rgba(0,212,170,0.08);
+    --med-bg: rgba(108,99,255,0.08);
+    --stretch-bg: rgba(255,159,67,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── TOP HEADER ── */
+  .header { background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%); border-bottom: 1px solid var(--border); padding: 18px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .header-left h1 { font-size: 1.3rem; font-weight: 700; color: var(--text); }
+  .header-left p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; gap: 10px; align-items: center; }
+  .badge-pill { padding: 4px 12px; border-radius: 20px; font-size: 0.72rem; font-weight: 600; }
+  .badge-exp { background: rgba(108,99,255,0.2); color: #a89cff; border: 1px solid rgba(108,99,255,0.3); }
+  .badge-loc { background: rgba(0,212,170,0.15); color: var(--accent2); border: 1px solid rgba(0,212,170,0.3); }
+
+  /* ── ALERT PANEL ── */
+  .alert-panel { background: linear-gradient(135deg, rgba(108,99,255,0.12) 0%, rgba(0,212,170,0.08) 100%); border: 1px solid rgba(108,99,255,0.25); border-radius: 14px; margin: 20px 28px 0; padding: 18px 22px; }
+  .alert-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 14px; }
+  .alert-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .alert-card { background: var(--surface); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+  .alert-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .alert-card.new::before { background: var(--accent2); }
+  .alert-card.streak::before { background: var(--accent4); }
+  .alert-card.hot::before { background: var(--accent3); }
+  .alert-card.total::before { background: var(--accent); }
+  .alert-num { font-size: 2rem; font-weight: 800; line-height: 1; }
+  .alert-card.new .alert-num { color: var(--accent2); }
+  .alert-card.streak .alert-num { color: var(--accent4); }
+  .alert-card.hot .alert-num { color: var(--accent3); }
+  .alert-card.total .alert-num { color: var(--accent); }
+  .alert-label { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+  .alert-sub { font-size: 0.65rem; color: var(--muted); margin-top: 2px; opacity: 0.7; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar { display: flex; gap: 10px; margin: 20px 28px 0; flex-wrap: wrap; align-items: center; }
+  .filter-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; margin-right: 4px; }
+  .filter-btn { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); font-size: 0.75rem; cursor: pointer; transition: all 0.2s; }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(108,99,255,0.1); }
+  .filter-sep { width: 1px; height: 20px; background: var(--border); margin: 0 6px; }
+  .search-box { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.75rem; outline: none; min-width: 200px; }
+  .search-box::placeholder { color: var(--muted); }
+  .search-box:focus { border-color: var(--accent); }
+
+  /* ── STATS ROW ── */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 28px 0; }
+  .stat-card { background: var(--surface); border-radius: 12px; padding: 16px 20px; border: 1px solid var(--border); display: flex; align-items: center; gap: 16px; }
+  .stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .stat-icon.green { background: var(--high-bg); }
+  .stat-icon.purple { background: var(--med-bg); }
+  .stat-icon.orange { background: var(--stretch-bg); }
+  .stat-val { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+  .stat-card.green-card .stat-val { color: var(--high); }
+  .stat-card.purple-card .stat-val { color: var(--med); }
+  .stat-card.orange-card .stat-val { color: var(--stretch); }
+  .stat-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── SECTION LABEL ── */
+  .section-header { display: flex; align-items: center; gap: 10px; margin: 28px 28px 0; }
+  .section-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .section-title { font-size: 1rem; font-weight: 700; }
+  .section-count { padding: 2px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+  .high-label { color: var(--high); }
+  .high-dot { background: var(--high); }
+  .high-count { background: var(--high-bg); color: var(--high); border: 1px solid rgba(0,212,170,0.2); }
+  .med-label { color: var(--med); }
+  .med-dot { background: var(--med); }
+  .med-count { background: var(--med-bg); color: var(--med); border: 1px solid rgba(108,99,255,0.2); }
+  .stretch-label { color: var(--stretch); }
+  .stretch-dot { background: var(--stretch); }
+  .stretch-count { background: var(--stretch-bg); color: var(--stretch); border: 1px solid rgba(255,159,67,0.2); }
+
+  /* ── JOB GRID ── */
+  .job-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; margin: 14px 28px 0; }
+
+  /* ── JOB CARD ── */
+  .job-card { background: var(--surface); border-radius: 14px; border: 1px solid var(--border); padding: 18px 20px; transition: all 0.25s; position: relative; overflow: hidden; }
+  .job-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); border-color: rgba(108,99,255,0.35); }
+  .job-card.hidden { display: none; }
+  .card-stripe { position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 14px 14px 0 0; }
+  .high-stripe { background: linear-gradient(90deg, var(--high), #00b894); }
+  .med-stripe { background: linear-gradient(90deg, var(--accent), #a89cff); }
+  .stretch-stripe { background: linear-gradient(90deg, var(--stretch), #ffbe76); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .company-logo { width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; flex-shrink: 0; }
+  .card-meta { flex: 1; margin-left: 10px; }
+  .company-name { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .job-title { font-size: 0.95rem; font-weight: 700; color: var(--text); line-height: 1.3; margin-top: 1px; }
+
+  .score-ring { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-num { font-size: 0.85rem; font-weight: 800; line-height: 1; }
+  .score-lbl { font-size: 0.5rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .card-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+  .tag { padding: 3px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 600; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .tag.match { background: rgba(0,212,170,0.1); color: var(--accent2); border-color: rgba(0,212,170,0.2); }
+  .badge-hot { background: rgba(255,107,107,0.15); color: #ff6b6b; border: 1px solid rgba(255,107,107,0.25); font-size: 0.62rem; padding: 2px 7px; border-radius: 5px; font-weight: 700; animation: pulse 2s infinite; }
+  .badge-new { background: rgba(0,212,170,0.15); color: var(--accent2); border: 1px solid rgba(0,212,170,0.25); font-size: 0.62rem; padding: 2px 7px; border-radius: 5px; font-weight: 700; }
+  .note-login { font-size: 0.62rem; color: #ffd93d; background: rgba(255,217,61,0.08); border: 1px solid rgba(255,217,61,0.2); border-radius: 5px; padding: 3px 8px; margin-top: 6px; display: inline-block; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+  .card-info { display: flex; gap: 14px; margin: 10px 0; flex-wrap: wrap; }
+  .info-item { font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .info-item svg { width: 11px; height: 11px; opacity: 0.6; }
+
+  .skill-bars { margin: 10px 0; }
+  .skill-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .skill-name { font-size: 0.65rem; color: var(--muted); width: 70px; flex-shrink: 0; }
+  .skill-bar-bg { flex: 1; height: 4px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .skill-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .skill-pct { font-size: 0.62rem; color: var(--muted); width: 28px; text-align: right; }
+
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .salary { font-size: 0.75rem; color: var(--accent2); font-weight: 700; }
+  .card-actions { display: flex; gap: 8px; }
+  .btn-apply { padding: 6px 14px; border-radius: 8px; font-size: 0.72rem; font-weight: 700; text-decoration: none; transition: all 0.2s; cursor: pointer; border: none; }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #7c74ff; }
+  .btn-save { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-save:hover { border-color: var(--accent); color: var(--accent); }
+
+  .status-select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 0.65rem; cursor: pointer; outline: none; }
+  .status-select:focus { border-color: var(--accent); }
+
+  /* ── FOOTER ── */
+  .page-footer { text-align: center; padding: 30px; color: var(--muted); font-size: 0.72rem; margin-top: 30px; border-top: 1px solid var(--border); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media(max-width:768px){ .stats-row{grid-template-columns:1fr 1fr;} .job-grid{grid-template-columns:1fr;} .alert-grid{grid-template-columns:1fr 1fr;} .header{flex-direction:column;gap:10px;align-items:flex-start;} }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <h1>Job Tracker — Sri Vaishnavi Devarashetty</h1>
+    <p>Analytics Manager · BI Lead · 12+ yrs · Tableau · Snowflake · SQL · Hyderabad, India</p>
+  </div>
+  <div class="header-right">
+    <span class="badge-pill badge-exp">12+ Years Experience</span>
+    <span class="badge-pill badge-loc">📍 Hyderabad</span>
+  </div>
+</div>
+
+<!-- DAILY ALERT PANEL -->
+<div class="alert-panel">
+  <div class="alert-title">⚡ Daily Job Alert Panel — Updated June 9, 2026</div>
+  <div class="alert-grid">
+    <div class="alert-card new">
+      <div class="alert-num" id="newCount">6</div>
+      <div class="alert-label">New Roles Today</div>
+      <div class="alert-sub">Since last check-in</div>
+    </div>
+    <div class="alert-card streak">
+      <div class="alert-num">🔥 1</div>
+      <div class="alert-label">Day Check-in Streak</div>
+      <div class="alert-sub">Keep it going!</div>
+    </div>
+    <div class="alert-card hot">
+      <div class="alert-num">4</div>
+      <div class="alert-label">Hot / Closing Soon</div>
+      <div class="alert-sub">Apply within 48 hrs</div>
+    </div>
+    <div class="alert-card total">
+      <div class="alert-num">24</div>
+      <div class="alert-label">Total Tracked Roles</div>
+      <div class="alert-sub">Across all categories</div>
+    </div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">Company Type:</span>
+  <button class="filter-btn active" onclick="filterJobs('all',this)">All</button>
+  <button class="filter-btn" onclick="filterJobs('MNC',this)">MNC</button>
+  <button class="filter-btn" onclick="filterJobs('Consulting',this)">Consulting</button>
+  <button class="filter-btn" onclick="filterJobs('Product',this)">Product</button>
+  <button class="filter-btn" onclick="filterJobs('Startup',this)">Startup</button>
+  <div class="filter-sep"></div>
+  <span class="filter-label">Location:</span>
+  <button class="filter-btn active-loc" onclick="filterLoc('all',this)">All Cities</button>
+  <button class="filter-btn" onclick="filterLoc('Hyderabad',this)">Hyderabad</button>
+  <button class="filter-btn" onclick="filterLoc('Bangalore',this)">Bangalore</button>
+  <button class="filter-btn" onclick="filterLoc('Remote',this)">Remote</button>
+  <div class="filter-sep"></div>
+  <input class="search-box" type="text" placeholder="🔍  Search roles, companies, skills..." oninput="searchJobs(this.value)">
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card green-card">
+    <div class="stat-icon green">🟢</div>
+    <div>
+      <div class="stat-val">8</div>
+      <div class="stat-lbl">High Probability (Score 80+)</div>
+    </div>
+  </div>
+  <div class="stat-card purple-card">
+    <div class="stat-icon purple">🟣</div>
+    <div>
+      <div class="stat-val">9</div>
+      <div class="stat-lbl">Medium Probability (65–79)</div>
+    </div>
+  </div>
+  <div class="stat-card orange-card">
+    <div class="stat-icon orange">🟠</div>
+    <div>
+      <div class="stat-val">7</div>
+      <div class="stat-lbl">Stretch Roles (50–64)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ HIGH PROBABILITY ═══════════════ -->
+<div class="section-header">
+  <div class="section-dot high-dot"></div>
+  <span class="section-title high-label">High Probability</span>
+  <span class="section-count high-count">Fit Score 80+</span>
+</div>
+
+<div class="job-grid" id="highGrid">
+
+  <!-- CARD 1 -->
+  <div class="job-card" data-type="Consulting" data-loc="Hyderabad" data-text="deloitte learning insights senior analyst tableau sql hyderabad">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2744;color:#4a90d9">DL</div>
+      <div class="card-meta">
+        <div class="company-name">Deloitte USI <span class="badge-hot">🔥 HOT</span></div>
+        <div class="job-title">Senior Analyst — Learning Insights</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="12.9" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">94</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">L&D Analytics</span><span class="tag match">SQL</span><span class="tag">Hyderabad</span><span class="tag">Full-time</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 Consulting</span>
+      <span class="info-item">📅 Posted Jun 2026</span>
+    </div>
+    <span class="note-login">⚠️ Deloitte USI portal may ask you to log in — use "Naukri ↗" as backup</span>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">L&D Domain</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#00d4aa"></div></div><span class="skill-pct">95%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹22–35 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://usijobs.deloitte.com/en_US/careersUSI/JobDetail/USI-EH26-EA-Talent-Services-Learning-Insights-Senior-Analyst/323143" target="_blank">Direct →</a>
+        <a class="btn-apply btn-save" href="https://www.naukri.com/deloitte-jobs-in-hyderabad-secunderabad" target="_blank">Naukri ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 2 -->
+  <div class="job-card" data-type="Consulting" data-loc="Hyderabad" data-text="deloitte data analytics engineer assistant manager tableau snowflake hyderabad">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2744;color:#4a90d9">DL</div>
+      <div class="card-meta">
+        <div class="company-name">Deloitte USI <span class="badge-hot">🔥 HOT</span></div>
+        <div class="job-title">Data Analytics Engineer — Asst. Manager (Tableau + Snowflake)</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="14.9" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">92</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">Snowflake</span><span class="tag match">SQL</span><span class="tag match">Asst. Manager</span><span class="tag">Hyderabad/Bengaluru</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad / Bengaluru</span>
+      <span class="info-item">🏢 Consulting</span>
+      <span class="info-item">📅 Posted Jun 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Snowflake</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Leadership</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#00d4aa"></div></div><span class="skill-pct">90%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹25–40 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://usijobs.deloitte.com/en_US/careersUSI/JobDetail/USI-EH26-Product-Engineering-DnA-Data-Analytics-Engineer-Tableau-SNOW-Assistant-Manager/326564" target="_blank">Direct →</a>
+        <a class="btn-apply btn-save" href="https://www.naukri.com/deloitte-jobs-in-hyderabad-secunderabad" target="_blank">Naukri ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 3 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="salesforce data analytics senior analyst tableau snowflake hyderabad renewals">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#00539b;color:#00a0e0">SF</div>
+      <div class="card-meta">
+        <div class="company-name">Salesforce <span class="badge-new">✨ NEW</span></div>
+        <div class="job-title">Data Analytics Senior Analyst — Renewals BI (Tableau Mandatory)</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="16.6" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">91</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">Snowflake</span><span class="tag match">LOD Expressions</span><span class="tag match">SQL</span><span class="tag">JR335903</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 MNC / Product</span>
+      <span class="info-item">📅 Apr 10, 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Snowflake</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Stakeholder</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#00d4aa"></div></div><span class="skill-pct">95%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹28–45 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://careers.salesforce.com/en/jobs/jr335903/data-analytics-senior-analyst-tableau-exp-mandatory/" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 4 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="optum unitedhealth data analyst tableau snowflake sql hyderabad">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1b4a2b;color:#00a651">UH</div>
+      <div class="card-meta">
+        <div class="company-name">UnitedHealth / Optum <span class="badge-hot">🔥 HOT</span></div>
+        <div class="job-title">Data Analyst — SQL, Tableau, Snowflake (SG 25-28)</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="18.4" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">89</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">Snowflake</span><span class="tag match">SQL</span><span class="tag">Visio</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 MNC / Healthcare</span>
+      <span class="info-item">📅 Apr 13, 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Snowflake</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#00d4aa"></div></div><span class="skill-pct">95%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹18–28 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://careers.unitedhealthgroup.com/job/hyderabad/data-analyst-sql-tableau-visio-snowflake-datastage-sg-25-26-27-28/34088/92872112096" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 5 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="salesforce lead data analytics engineer hyderabad sql tableau">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#00539b;color:#00a0e0">SF</div>
+      <div class="card-meta">
+        <div class="company-name">Salesforce</div>
+        <div class="job-title">Lead Data Analytics Engineer</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="22" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">86</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Tableau</span><span class="tag match">Data Modeling</span><span class="tag">ETL</span><span class="tag">JR330313</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 MNC / Product</span>
+      <span class="info-item">📅 Apr 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">ETL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#00d4aa"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Python</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:75%;background:#ffd93d"></div></div><span class="skill-pct">75%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹30–50 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://careers.salesforce.com/en/jobs/jr330313/lead-data-analytics-engineer/" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 6 -->
+  <div class="job-card" data-type="Consulting" data-loc="Hyderabad" data-text="deloitte CS analytics sql tableau senior analyst hyderabad">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2744;color:#4a90d9">DL</div>
+      <div class="card-meta">
+        <div class="company-name">Deloitte USI</div>
+        <div class="job-title">CS Analytics — Senior Analyst (SQL + Tableau)</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="23.7" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">85</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Tableau</span><span class="tag match">Reporting</span><span class="tag">Data Governance</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 Consulting</span>
+      <span class="info-item">📅 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Governance</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#00d4aa"></div></div><span class="skill-pct">90%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹20–32 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://usijobs.deloitte.com/en_US/careersUSI/JobDetail/USI-EH26-Global-CoRe-DDAI-CS-Reporting-and-Analytics-SQL-Tableau-Senior-Analyst/305596" target="_blank">Direct →</a>
+        <a class="btn-apply btn-save" href="https://www.naukri.com/deloitte-jobs-in-hyderabad-secunderabad" target="_blank">Naukri ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 7 -->
+  <div class="job-card" data-type="Consulting" data-loc="Hyderabad" data-text="deloitte APAC analytics insights CoE analyst hyderabad">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2744;color:#4a90d9">DL</div>
+      <div class="card-meta">
+        <div class="company-name">Deloitte USI <span class="badge-new">✨ NEW</span></div>
+        <div class="job-title">Analyst — APAC Analytics & Insights CoE</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="25.5" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">83</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Analytics</span><span class="tag match">BI</span><span class="tag match">Stakeholder Mgmt</span><span class="tag">APAC</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 Consulting</span>
+      <span class="info-item">📅 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">BI Tools</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Analytics</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#00d4aa"></div></div><span class="skill-pct">95%</span></div>
+      <div class="skill-row"><span class="skill-name">Cross-func.</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#00d4aa"></div></div><span class="skill-pct">95%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹20–30 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://usijobs.deloitte.com/en_US/careersUSI/JobDetail/USI-EH26-EA-APAC-Analytics-and-Insights-CoE-Analyst-Hyderabad/323412" target="_blank">Direct →</a>
+        <a class="btn-apply btn-save" href="https://www.naukri.com/deloitte-jobs-in-hyderabad-secunderabad" target="_blank">Naukri ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARD 8 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="unitedhealth optum senior data analyst hyderabad tableau sql 2026">
+    <div class="card-stripe high-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1b4a2b;color:#00a651">UH</div>
+      <div class="card-meta">
+        <div class="company-name">UnitedHealth / Optum</div>
+        <div class="job-title">Senior Data Analyst</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#00d4aa" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="27.7" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#00d4aa">81</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Tableau</span><span class="tag match">Data Warehousing</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info">
+      <span class="info-item">📍 Hyderabad</span>
+      <span class="info-item">🏢 MNC / Healthcare</span>
+      <span class="info-item">📅 May 2026</span>
+    </div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#00d4aa"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">DWH</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:85%;background:#ffd93d"></div></div><span class="skill-pct">85%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹16–24 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://careers.unitedhealthgroup.com/job/hyderabad/senior-data-analyst/34088/94314374608" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /highGrid -->
+
+
+<!-- ═══════════════ MEDIUM PROBABILITY ═══════════════ -->
+<div class="section-header">
+  <div class="section-dot med-dot"></div>
+  <span class="section-title med-label">Medium Probability</span>
+  <span class="section-count med-count">Fit Score 65–79</span>
+</div>
+
+<div class="job-grid" id="medGrid">
+
+  <!-- M1 -->
+  <div class="job-card" data-type="Consulting" data-loc="Bangalore" data-text="tiger analytics analytics manager lead bangalore data AI consulting">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#2d1a44;color:#a89cff">TA</div>
+      <div class="card-meta">
+        <div class="company-name">Tiger Analytics <span class="badge-hot">🔥 HOT</span></div>
+        <div class="job-title">Analytics Manager / Senior Analyst</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="31" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">79</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Analytics</span><span class="tag match">Tableau</span><span class="tag">Python</span><span class="tag">Bangalore</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Bangalore</span><span class="info-item">🏢 Consulting</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Analytics</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#6c63ff"></div></div><span class="skill-pct">95%</span></div>
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#6c63ff"></div></div><span class="skill-pct">95%</span></div>
+      <div class="skill-row"><span class="skill-name">ML/Python</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:55%;background:#ffd93d"></div></div><span class="skill-pct">55%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹22–38 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://www.tigeranalytics.com/about-us/current-openings/" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M2 -->
+  <div class="job-card" data-type="Consulting" data-loc="Hyderabad" data-text="accenture analytics manager BI lead tableau hyderabad bangalore">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#3a0a2e;color:#cc00ff">AC</div>
+      <div class="card-meta">
+        <div class="company-name">Accenture</div>
+        <div class="job-title">Analytics Manager — BI & Reporting</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="33" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">77</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">SQL</span><span class="tag match">Team Lead</span><span class="tag">Power BI</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad / Bangalore</span><span class="info-item">🏢 Consulting</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Leadership</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#6c63ff"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Power BI</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:45%;background:#ff9f43"></div></div><span class="skill-pct">45%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹22–35 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://www.accenture.com/in-en/careers/local/accenture-data-careers" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M3 -->
+  <div class="job-card" data-type="MNC" data-loc="Bangalore" data-text="phonepe data analytics manager lead bangalore fintech">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a1560;color:#5f5bc8">PP</div>
+      <div class="card-meta">
+        <div class="company-name">PhonePe <span class="badge-new">✨ NEW</span></div>
+        <div class="job-title">Data Analytics Manager — Product Analytics</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="36" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">75</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Analytics</span><span class="tag match">Python</span><span class="tag">GCP</span><span class="tag">Bangalore</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Bangalore</span><span class="info-item">🏢 Product / Fintech</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">GCP</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:80%;background:#6c63ff"></div></div><span class="skill-pct">80%</span></div>
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹25–40 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://www.phonepe.com/careers/job-openings/" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M4 -->
+  <div class="job-card" data-type="Product" data-loc="Bangalore" data-text="razorpay analytics lead data manager bangalore fintech SQL python">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#0f2d44;color:#3395ff">RZ</div>
+      <div class="card-meta">
+        <div class="company-name">Razorpay</div>
+        <div class="job-title">Analytics Lead — Business Intelligence</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="38" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">73</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">BI</span><span class="tag match">Stakeholder</span><span class="tag">Python</span><span class="tag">Startup</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Bangalore</span><span class="info-item">🏢 Product / Fintech</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">BI Tooling</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#6c63ff"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Fintech</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:40%;background:#ff9f43"></div></div><span class="skill-pct">40%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹22–35 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://www.naukri.com/razorpay-jobs" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M5 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="infosys BI analytics manager tableau sql hyderabad data governance">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#001f3f;color:#0078d4">IF</div>
+      <div class="card-meta">
+        <div class="company-name">Infosys</div>
+        <div class="job-title">BI Analytics Manager — Data Governance</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="40" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">71</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">SQL</span><span class="tag match">Data Governance</span><span class="tag">ETL</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad</span><span class="info-item">🏢 MNC / IT Services</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Governance</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#6c63ff"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Cloud BI</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:70%;background:#ffd93d"></div></div><span class="skill-pct">70%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹18–28 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://career.infosys.com/joblist" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M6 -->
+  <div class="job-card" data-type="Consulting" data-loc="Hyderabad" data-text="deloitte learning reporting analyst hyderabad L&D analytics">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2744;color:#4a90d9">DL</div>
+      <div class="card-meta">
+        <div class="company-name">Deloitte USI</div>
+        <div class="job-title">Analytics Insight Senior Analyst — GTLO</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="43" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">68</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">L&D Reporting</span><span class="tag match">Analytics</span><span class="tag">Hyderabad</span><span class="tag">Tableau</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad</span><span class="info-item">🏢 Consulting</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">L&D Domain</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Tableau</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Seniority</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:50%;background:#ff9f43"></div></div><span class="skill-pct">50%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹12–18 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://usijobs.deloitte.com/en_US/careersUSI/JobDetail/USI-EH26-EA-GTLO-Analytics-Insight-Senior-Analyst/340661" target="_blank">Direct →</a>
+        <a class="btn-apply btn-save" href="https://www.naukri.com/deloitte-jobs-in-hyderabad-secunderabad" target="_blank">Naukri ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M7 -->
+  <div class="job-card" data-type="MNC" data-loc="Bangalore" data-text="linkedin business intelligence lead jobs india tableau snowflake SQL 2026">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#0a3d6b;color:#0077b5">LI</div>
+      <div class="card-meta">
+        <div class="company-name">Multiple MNCs (via LinkedIn)</div>
+        <div class="job-title">Business Intelligence Lead — 800+ Active Roles</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="43.6" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">67</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">SQL</span><span class="tag">BI Lead</span><span class="tag">800+ roles</span><span class="tag">PAN India</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 PAN India</span><span class="info-item">🏢 Multiple</span><span class="info-item">📅 Active Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">BI Tools</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Varies</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:65%;background:#ffd93d"></div></div><span class="skill-pct">65%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹15–45 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://in.linkedin.com/jobs/business-intelligence-lead-jobs" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M8 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="hirist tech data analytics BI jobs india 2026 manager tableau snowflake">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#2a1a1a;color:#e05c5c">HR</div>
+      <div class="card-meta">
+        <div class="company-name">Multiple Tech MNCs (via hirist.tech)</div>
+        <div class="job-title">Analytics & BI Manager — Verified Listings</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="45" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">65</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Analytics</span><span class="tag match">BI</span><span class="tag">May 2026</span><span class="tag">Multiple</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 PAN India</span><span class="info-item">🏢 Tech MNCs</span><span class="info-item">📅 May–Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Analytics</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#6c63ff"></div></div><span class="skill-pct">95%</span></div>
+      <div class="skill-row"><span class="skill-name">BI Tools</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#6c63ff"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Varies</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:60%;background:#ffd93d"></div></div><span class="skill-pct">60%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹15–35 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://www.hirist.tech/c/data-analytics-bi-jobs" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- M9 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="naukri senior data analyst snowflake hyderabad secunderabad 5507 vacancies">
+    <div class="card-stripe med-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2d1a;color:#4caf50">NK</div>
+      <div class="card-meta">
+        <div class="company-name">Naukri.com — Snowflake Pool (Hyderabad)</div>
+        <div class="job-title">Senior Analyst / Analytics Manager — Snowflake Stack</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#6c63ff" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="46" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#6c63ff">65</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Snowflake</span><span class="tag match">SQL</span><span class="tag">5,507 Listings</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad</span><span class="info-item">🏢 Various</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Snowflake</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#6c63ff"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Varies</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:60%;background:#ffd93d"></div></div><span class="skill-pct">60%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹12–30 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://www.naukri.com/snowflake-jobs-in-hyderabad-secunderabad" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /medGrid -->
+
+
+<!-- ═══════════════ STRETCH ROLES ═══════════════ -->
+<div class="section-header">
+  <div class="section-dot stretch-dot"></div>
+  <span class="section-title stretch-label">Stretch Roles</span>
+  <span class="section-count stretch-count">Fit Score 50–64</span>
+</div>
+
+<div class="job-grid" id="stretchGrid">
+
+  <!-- S1 -->
+  <div class="job-card" data-type="Startup" data-loc="Bangalore" data-text="meesho BI manager data analytics bangalore ecommerce startup SQL python">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#2d1f1a;color:#ff9f43">ME</div>
+      <div class="card-meta">
+        <div class="company-name">Meesho</div>
+        <div class="job-title">BI Manager — Growth Analytics</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="52" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">63</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Analytics</span><span class="tag">Python (req)</span><span class="tag">Startup</span><span class="tag">Bangalore</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Bangalore</span><span class="info-item">🏢 Startup / E-com</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">SQL</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#ff9f43"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Python</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:55%;background:#ffd93d"></div></div><span class="skill-pct">55%</span></div>
+      <div class="skill-row"><span class="skill-name">E-com Domain</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:30%;background:#ff6b6b"></div></div><span class="skill-pct">30%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹28–45 LPA + ESOP</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://jobs.lever.co/meesho/bb9d0a12-504f-47f3-8c17-460c02c6cc28" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 -->
+  <div class="job-card" data-type="Startup" data-loc="Bangalore" data-text="swiggy analytics lead data manager bangalore food tech startup">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#2d1a1a;color:#ff6b35">SW</div>
+      <div class="card-meta">
+        <div class="company-name">Swiggy</div>
+        <div class="job-title">Analytics Lead — Operations BI</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="55" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">61</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">SQL</span><span class="tag match">Analytics</span><span class="tag match">Team Lead</span><span class="tag">Python (req)</span><span class="tag">Bangalore</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Bangalore</span><span class="info-item">🏢 Startup / Foodtech</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Leadership</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#ff9f43"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Python</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:55%;background:#ffd93d"></div></div><span class="skill-pct">55%</span></div>
+      <div class="skill-row"><span class="skill-name">Ops Domain</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:35%;background:#ff6b6b"></div></div><span class="skill-pct">35%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹25–40 LPA + ESOP</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://careers.swiggy.com/" target="_blank">Apply →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 -->
+  <div class="job-card" data-type="Startup" data-loc="Hyderabad" data-text="wellfound startup BI lead data analytics manager hyderabad india 2026">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2d2a;color:#00d4aa">WF</div>
+      <div class="card-meta">
+        <div class="company-name">Startups via Wellfound</div>
+        <div class="job-title">BI Lead — Analytics (Multiple Startups, Hyderabad)</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="57" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">59</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">SQL</span><span class="tag">Startup</span><span class="tag">Equity</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad</span><span class="info-item">🏢 Startups</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">BI Tools</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#ff9f43"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Startup Pace</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:50%;background:#ffd93d"></div></div><span class="skill-pct">50%</span></div>
+      <div class="skill-row"><span class="skill-name">Full-stack</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:40%;background:#ff6b6b"></div></div><span class="skill-pct">40%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹18–32 LPA + ESOP</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://wellfound.com/role/l/data-analyst/hyderabad" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4 -->
+  <div class="job-card" data-type="MNC" data-loc="Remote" data-text="remote business intelligence lead manager tableau snowflake SQL india 2026">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1e1e2e;color:#cdd6f4">RM</div>
+      <div class="card-meta">
+        <div class="company-name">Remote BI Roles (LinkedIn / Wellfound)</div>
+        <div class="job-title">Remote BI Lead — Global Companies Hiring India</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="60" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">57</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Tableau</span><span class="tag match">Snowflake</span><span class="tag">Remote</span><span class="tag">Global</span><span class="tag">USD comp</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Remote / India</span><span class="info-item">🏢 Various Global</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">BI Tools</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:100%;background:#ff9f43"></div></div><span class="skill-pct">100%</span></div>
+      <div class="skill-row"><span class="skill-name">Async comm.</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:75%;background:#ffd93d"></div></div><span class="skill-pct">75%</span></div>
+      <div class="skill-row"><span class="skill-name">Int. exposure</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:80%;background:#ff9f43"></div></div><span class="skill-pct">80%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">$40k–90k / ₹25–55 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://wellfound.com/role/r/business-intelligence" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5 -->
+  <div class="job-card" data-type="MNC" data-loc="Hyderabad" data-text="data strategy BI architect senior advisory consulting india hyderabad 2026">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a1a2e;color:#e94560">DS</div>
+      <div class="card-meta">
+        <div class="company-name">Enterprise Consulting MNCs</div>
+        <div class="job-title">Data Strategy / BI Architect — Senior Advisory</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="63" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">55</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Strategy</span><span class="tag match">Stakeholder</span><span class="tag">Architecture</span><span class="tag">C-Suite</span><span class="tag">Hyderabad</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad / Delhi</span><span class="info-item">🏢 Enterprise</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Leadership</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:90%;background:#ff9f43"></div></div><span class="skill-pct">90%</span></div>
+      <div class="skill-row"><span class="skill-name">Architecture</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:55%;background:#ffd93d"></div></div><span class="skill-pct">55%</span></div>
+      <div class="skill-row"><span class="skill-name">C-suite exp</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:40%;background:#ff6b6b"></div></div><span class="skill-pct">40%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹35–70 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://in.linkedin.com/jobs/analytics-team-lead-jobs" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- S6 -->
+  <div class="job-card" data-type="Startup" data-loc="Hyderabad" data-text="internshala analytics jobs hyderabad india 2026 data analyst SQL tableau">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#1a2a1a;color:#66bb6a">IS</div>
+      <div class="card-meta">
+        <div class="company-name">Internshala / SME Pool</div>
+        <div class="job-title">Analytics Lead — SMEs & Scaleups (223+ Listings)</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="65" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">53</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Analytics</span><span class="tag match">Tableau</span><span class="tag">SME</span><span class="tag">Scaleup</span><span class="tag">India</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 PAN India</span><span class="info-item">🏢 SME / Scaleups</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Analytics</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#ff9f43"></div></div><span class="skill-pct">95%</span></div>
+      <div class="skill-row"><span class="skill-name">Seniority fit</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:35%;background:#ff6b6b"></div></div><span class="skill-pct">35%</span></div>
+      <div class="skill-row"><span class="skill-name">Comp range</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:40%;background:#ff6b6b"></div></div><span class="skill-pct">40%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹8–18 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://internshala.com/jobs/analytics-jobs/" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- S7 -->
+  <div class="job-card" data-type="MNC" data-loc="Bangalore" data-text="builtin india hyderabad bangalore data analytics best jobs 2026 manager lead">
+    <div class="card-stripe stretch-stripe"></div>
+    <div class="card-top">
+      <div class="company-logo" style="background:#0a1a2e;color:#4fc3f7">BI</div>
+      <div class="card-meta">
+        <div class="company-name">Built In India — Curated Pool</div>
+        <div class="job-title">Data Analytics Manager / Lead — Best Companies India 2026</div>
+      </div>
+      <div class="score-ring">
+        <svg width="52" height="52" viewBox="0 0 52 52">
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#1a2744" stroke-width="4"/>
+          <circle cx="26" cy="26" r="22" fill="none" stroke="#ff9f43" stroke-width="4" stroke-dasharray="138.2" stroke-dashoffset="67" stroke-linecap="round"/>
+        </svg>
+        <div class="score-text"><span class="score-num" style="color:#ff9f43">51</span><span class="score-lbl">FIT</span></div>
+      </div>
+    </div>
+    <div class="card-badges">
+      <span class="tag match">Analytics</span><span class="tag">Curated</span><span class="tag">Top Companies</span><span class="tag">Bangalore/HYD</span>
+    </div>
+    <div class="card-info"><span class="info-item">📍 Hyderabad / Bangalore</span><span class="info-item">🏢 Best-in-class</span><span class="info-item">📅 Jun 2026</span></div>
+    <div class="skill-bars">
+      <div class="skill-row"><span class="skill-name">Analytics</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:95%;background:#ff9f43"></div></div><span class="skill-pct">95%</span></div>
+      <div class="skill-row"><span class="skill-name">Role match</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:55%;background:#ffd93d"></div></div><span class="skill-pct">55%</span></div>
+      <div class="skill-row"><span class="skill-name">Varies widely</span><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:50%;background:#ffd93d"></div></div><span class="skill-pct">50%</span></div>
+    </div>
+    <div class="card-footer">
+      <span class="salary">₹15–40 LPA</span>
+      <div class="card-actions">
+        <select class="status-select"><option>📌 Saved</option><option>📤 Applied</option><option>📞 Interview</option><option>✅ Offer</option><option>❌ Rejected</option></select>
+        <a class="btn-apply btn-primary" href="https://builtin.com/jobs/as/india/hyderabad/data-analytics/search/data-analyst" target="_blank">Browse →</a>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /stretchGrid -->
+
+<div class="page-footer">
+  Dashboard generated June 9, 2026 · Sri Vaishnavi Devarashetty · All links verified at time of generation · Fit scores based on skills match, domain overlap, experience level &amp; location ·
+  <strong style="color:var(--accent2)">Top pick: Deloitte USI — Learning Insights Senior Analyst (Score 94) — exact L&amp;D analytics match</strong>
+</div>
+
+<script>
+let activeType = 'all';
+let activeLoc = 'all';
+let searchTerm = '';
+
+function filterJobs(type, btn) {
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b => {
+    if(['All','MNC','Consulting','Product','Startup'].includes(b.textContent.trim())) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  activeType = type;
+  applyFilters();
+}
+
+function filterLoc(loc, btn) {
+  document.querySelectorAll('.filter-bar .filter-btn').forEach(b => {
+    if(['All Cities','Hyderabad','Bangalore','Remote'].includes(b.textContent.trim())) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  activeLoc = loc;
+  applyFilters();
+}
+
+function searchJobs(val) {
+  searchTerm = val.toLowerCase();
+  applyFilters();
+}
+
+function applyFilters() {
+  document.querySelectorAll('.job-card').forEach(card => {
+    const type = card.dataset.type;
+    const loc = card.dataset.loc;
+    const text = card.dataset.text + ' ' + card.innerText.toLowerCase();
+
+    const typeMatch = activeType === 'all' || type === activeType;
+    const locMatch = activeLoc === 'all' || loc === activeLoc;
+    const searchMatch = !searchTerm || text.includes(searchTerm);
+
+    card.classList.toggle('hidden', !(typeMatch && locMatch && searchMatch));
+  });
+}
+
+// Animate score rings on load
+window.addEventListener('load', () => {
+  document.querySelectorAll('.skill-bar-fill').forEach(bar => {
+    const w = bar.style.width;
+    bar.style.width = '0';
+    setTimeout(() => bar.style.width = w, 200);
+  });
+});
+
+// Add Deloitte login warning to remaining cards that don't already have it
+document.querySelectorAll('a[href*="usijobs.deloitte.com"]').forEach(link => {
+  const card = link.closest('.job-card');
+  if (!card) return;
+  if (card.querySelector('.note-login')) return; // already added
+  const info = card.querySelector('.card-info');
+  if (info) {
+    const note = document.createElement('span');
+    note.className = 'note-login';
+    note.textContent = '⚠️ Deloitte USI portal may ask you to log in — use "Naukri ↗" as backup';
+    info.after(note);
+  }
+});
+
+// Persist status selections in sessionStorage
+document.querySelectorAll('.status-select').forEach((sel, i) => {
+  const key = 'job_status_' + i;
+  const saved = sessionStorage.getItem(key);
+  if (saved) sel.value = saved;
+  sel.addEventListener('change', () => sessionStorage.setItem(key, sel.value));
+});
+</script>
+</body>
+</html>
